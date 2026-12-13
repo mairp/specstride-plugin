@@ -3,16 +3,16 @@
   "note": "The golden output of the context-cost CI (F113-FR-037): the sha256 of the rendered skill of each logical id, and of the rendered entry of the doctor. A rendering that drifts from this file fails the golden output check; a deliberate edit of a skill regenerates this file by the build step of the CI, never by hand.",
   "units": {
     "skills/specstride-run/SKILL.md": {
-      "sha256": "fc71530492696942f37537268d8fd95fb6f64826009a839dc90766d4608466c8",
-      "bytes": 7518
+      "sha256": "6bc12baec66895eb32575067be687f4b8e99731f726d28b1ede4f709e1f607a4",
+      "bytes": 7345
     },
     "skills/specstride-reverse/SKILL.md": {
-      "sha256": "6fdad34a75787d5c3e3553f3aff2e0e6ee5985aa086d2a73879318b2249404e9",
-      "bytes": 5610
+      "sha256": "3e3914b211daa1e2355aaaac1322ec1f7a37fbd5c5a88850aed735057bf73df1",
+      "bytes": 5702
     },
     "skills/specstride-doctor/SKILL.md": {
-      "sha256": "eef5bb031704507384cb10ca1b6b1bbe38bcdf4161cf6f0b3e0c408c581a8ee6",
-      "bytes": 2114
+      "sha256": "a90cf404eabb8d57a78923030662951c0ce4f43d5c16bff289679ec30db5dcfe",
+      "bytes": 2061
     },
     "entry/doctor": {
       "sha256": "ba4633754601a60b7c42b841894bc01c0d1f69fbb223a5d3a10f2e2733d0de0c",

@@ -9,8 +9,8 @@
  * source, and the CLI inside the plugin, so that installing the plugin is the
  * whole install. The reverse skill does not ship: `reverse` is not in this build.
  */
-/** The version of the release: one value for the plugin and the CLI it carries. */
-export const RELEASE_VERSION = "0.1.2" as const;
+/** The version of the release: the plugin version shipped to the directory. */
+export const RELEASE_VERSION = "0.1.3" as const;
 
 /** The description of the shipped skill, which is what makes the host pick it. */
 export const RELEASE_RUN_DESCRIPTION: string =

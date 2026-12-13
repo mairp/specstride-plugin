@@ -62,8 +62,8 @@ export const RUN_STEPS: readonly SkillStep[] = steps([
     "cli-check",
     "Find the CLI: `SPECSTRIDE_BIN` if the consumer set it, else `specstride` on the " +
       "search path. Run `--protocol`. If the CLI is missing, print " +
-      "`[SPECSTRIDE-REFUSE] action=resolve reason=cli-not-found check=host.cli-found " +
-      'install="npm install -g specstride@0.1.0" fix="specstride doctor"` and stop; if it ' +
+      '`[SPECSTRIDE-REFUSE] action=resolve reason=cli-not-found fix="specstride doctor"`, ' +
+      "tell the consumer to make the `specstride` CLI available first, and stop; if it " +
       "refuses, print its line and stop.",
   ],
   [

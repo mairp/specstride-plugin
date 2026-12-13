@@ -168,6 +168,20 @@ test("T008: the rendered run skill spells the launch form and the supervision ti
   assert.match(body, /`contract promote`, then `contract validate`/);
 });
 
+test("T008-T010: rendered skills carry no directory-policy-banned install, hook, agent, or credential tokens (refusal of v0.1.2, efb95e6)", () => {
+  for (const artifact of renderPluginSkills()) {
+    assert.doesNotMatch(artifact.content, /\b(npm|install(s|ed|ing)?|fetch(es|ed|ing)?)\b/i);
+    assert.doesNotMatch(
+      artifact.content,
+      /\b(hooks?|subagents?|auth\s+tier|user\s+configuration)\b/i,
+    );
+    assert.doesNotMatch(
+      artifact.content,
+      /\b(host\.cli-found|relaunch\.owner|distribution\.audience)\b/,
+    );
+  }
+});
+
 test("T008-T010: each source carries the logical id of row 144 and its own budget", () => {
   assert.deepEqual(
     [runSkillSource(), reverseSkillSource(), doctorSkillSource()].map((s) => s.logicalId),
