@@ -15,8 +15,8 @@
       {
         "check": "static size",
         "subject": "specstride-run: body bytes",
-        "measuredBytes": 7216,
-        "measuredTokens": 2577,
+        "measuredBytes": 7043,
+        "measuredTokens": 2515,
         "limit": 7280,
         "unit": "bytes",
         "verdict": "pass",
@@ -25,7 +25,7 @@
       {
         "check": "static size",
         "subject": "specstride-run: body lines",
-        "measuredTokens": 85,
+        "measuredTokens": 84,
         "limit": 500,
         "unit": "count",
         "verdict": "pass",
@@ -34,8 +34,8 @@
       {
         "check": "static size",
         "subject": "specstride-reverse: body bytes",
-        "measuredBytes": 5304,
-        "measuredTokens": 1894,
+        "measuredBytes": 5396,
+        "measuredTokens": 1927,
         "limit": 5600,
         "unit": "bytes",
         "verdict": "pass",
@@ -44,7 +44,7 @@
       {
         "check": "static size",
         "subject": "specstride-reverse: body lines",
-        "measuredTokens": 67,
+        "measuredTokens": 66,
         "limit": 500,
         "unit": "count",
         "verdict": "pass",
@@ -53,8 +53,8 @@
       {
         "check": "static size",
         "subject": "doctor: body bytes",
-        "measuredBytes": 1865,
-        "measuredTokens": 666,
+        "measuredBytes": 1807,
+        "measuredTokens": 645,
         "limit": 2240,
         "unit": "bytes",
         "verdict": "pass",
@@ -63,7 +63,7 @@
       {
         "check": "static size",
         "subject": "doctor: body lines",
-        "measuredTokens": 33,
+        "measuredTokens": 32,
         "limit": 500,
         "unit": "count",
         "verdict": "pass",
@@ -99,24 +99,24 @@
       {
         "check": "golden output",
         "subject": "skills/specstride-run/SKILL.md",
-        "measuredBytes": 7518,
-        "measuredTokens": 2685,
+        "measuredBytes": 7345,
+        "measuredTokens": 2623,
         "verdict": "pass",
         "bytesPerToken": 2.8
       },
       {
         "check": "golden output",
         "subject": "skills/specstride-reverse/SKILL.md",
-        "measuredBytes": 5610,
-        "measuredTokens": 2004,
+        "measuredBytes": 5702,
+        "measuredTokens": 2036,
         "verdict": "pass",
         "bytesPerToken": 2.8
       },
       {
         "check": "golden output",
         "subject": "skills/specstride-doctor/SKILL.md",
-        "measuredBytes": 2114,
-        "measuredTokens": 755,
+        "measuredBytes": 2061,
+        "measuredTokens": 736,
         "verdict": "pass",
         "bytesPerToken": 2.8
       },
@@ -139,8 +139,8 @@
       {
         "check": "supervision cycle",
         "subject": "specstride-run: whole run",
-        "measuredBytes": 568,
-        "measuredTokens": 203,
+        "measuredBytes": 570,
+        "measuredTokens": 204,
         "limit": 8400,
         "unit": "bytes",
         "verdict": "pass",
@@ -159,8 +159,8 @@
       {
         "check": "supervision cycle",
         "subject": "specstride-reverse: whole run",
-        "measuredBytes": 568,
-        "measuredTokens": 203,
+        "measuredBytes": 570,
+        "measuredTokens": 204,
         "limit": 8400,
         "unit": "bytes",
         "verdict": "pass",

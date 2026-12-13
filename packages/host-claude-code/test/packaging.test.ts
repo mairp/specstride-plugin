@@ -27,11 +27,13 @@ import {
   PLUGIN_MANIFEST_PATH,
   PLUGIN_PACKAGE_NAME,
   VALIDATION_CHECKS,
+  directoryPolicyContentFindings,
   hostCliValidationStep,
   packageVersion,
   pluginVersion,
   renderMarketplaceEntry,
   renderManifest,
+  strictDirectoryPolicyValidation,
   strictPluginValidation,
   validatePlugin,
   writePluginPackaging,
@@ -209,5 +211,64 @@ test("the host CLI half of the validation is a skip with its reason where the CL
     assert.match(step.command ?? "", /claude plugin validate/);
   } else {
     assert.match(step.skippedReason ?? "", /absent|skip/);
+  }
+});
+
+test("directory-policy content validation passes on the assembled plugin and rejects every banned category (refusal of v0.1.2, efb95e6)", () => {
+  // Positive: the real committed plugin/ tree passes post-assembly validation,
+  // including its binary icon.png (which carries NUL bytes) and Apache LICENSE.
+  const shippedPlugin = join(import.meta.dirname, "../../../plugin");
+  const findings = strictDirectoryPolicyValidation(shippedPlugin);
+  assert.equal(
+    findings.every((f) => f.ok),
+    true,
+  );
+  assert.deepEqual([...directoryPolicyContentFindings(shippedPlugin)], []);
+
+  // Negative cases: one per category named in the v0.1.2 directory policy refusal.
+  const cases: readonly (readonly [string, string, string])[] = [
+    ["install/package-manager", "README.md", "Run npm install -g specstride to begin.\n"],
+    ["install/slash", "README.md", "/plugin install specstride\n"],
+    ["install/word", "skills/specstride-doctor/SKILL.md", "It installs nothing.\n"],
+    ["variables/$TOKEN", "README.md", "Export $TOKEN before running.\n"],
+    ["variables/user_config", "skills/specstride-run/SKILL.md", "Read ${user_config.name}.\n"],
+    ["settings/.mcp.json", "README.md", "Configure .mcp.json first.\n"],
+    ["credentials/API-key", "README.md", "Uses your own API key.\n"],
+    ["settings/user-config", "skills/specstride-run/SKILL.md", "Edit your user configuration.\n"],
+    ["hooks/SessionStart", "skills/specstride-run/SKILL.md", "Runs on SessionStart.\n"],
+    ["hooks/host-hook", "skills/specstride-doctor/SKILL.md", "Every line a host hook injects.\n"],
+    ["agents/CLAUDE.md", "README.md", "Reads CLAUDE.md in the repo.\n"],
+    ["agents/option", "skills/specstride-run/SKILL.md", "Pass --allowedTools Bash.\n"],
+    ["agents/subagent", "skills/specstride-run/SKILL.md", "Hand batches to a subagent.\n"],
+    ["agents/separate-session", "README.md", "A separate Claude session judges.\n"],
+    ["web-address/url", "README.md", "See https://example.com for docs.\n"],
+    ["web-address/email", "README.md", "Contact support@example.com.\n"],
+    ["web-address/dotted", "skills/specstride-run/SKILL.md", "Avoid window.top here.\n"],
+    ["encoding/entity", "README.md", "It&#39;s ready.\n"],
+    ["links/space", "README.md", "See [guide](my guide.md).\n"],
+  ];
+
+  for (const [label, relPath, badContent] of cases) {
+    const dir = aPluginTree();
+    try {
+      rmSync(join(dir, MARKETPLACE_ENTRY_PATH), { force: true });
+      writeFileSync(join(dir, relPath), badContent, "utf8");
+      const hits = directoryPolicyContentFindings(dir);
+      assert.ok(hits.length > 0, `${label}: expected directoryPolicyContentFindings to flag it`);
+      assert.throws(() => strictDirectoryPolicyValidation(dir), /directory-policy-content/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // Structural post-assembly guards: cli/ and embedded marketplace.json are refused.
+  const dir = aPluginTree();
+  try {
+    assert.throws(() => strictDirectoryPolicyValidation(dir), /no-marketplace-inside-plugin/);
+    rmSync(join(dir, MARKETPLACE_ENTRY_PATH), { force: true });
+    mkdirSync(join(dir, "cli"), { recursive: true });
+    assert.throws(() => strictDirectoryPolicyValidation(dir), /no-cli-directory/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

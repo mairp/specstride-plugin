@@ -1,22 +1,17 @@
 # Specstride
 
-Specstride carries a Spec Kit feature to done, phase by phase. Claude implements a phase, Specstride runs
-your tests itself, and a separate Claude session with no tools judges the change against the tasks. Only an
-approved phase is ticked and committed. A rejected one goes back with the critic's reasons.
+Specstride carries a Spec Kit feature to done, phase by phase. Each phase is implemented, verified by the
+project's test suite through the Specstride engine, and checked by an independent critic against the phase
+tasks. Only an approved phase is ticked and committed; a rejected phase goes back with the critic's reasons.
 
-Ask Claude to use the `specstride-run` skill in a repository with `specs/<feature>/tasks.md`. Use
-`specstride-doctor` to check your setup. It needs Node 22 or later, git and Claude Code, and it uses your own
-Claude subscription or API key.
+## Skills
 
-Install the CLI (the plugin's skills run it from your PATH):
+- `specstride-run`: derive, judge, promote, validate, render, launch, and supervise a Specstride run for
+  finished Spec Kit features in the current repository.
+- `specstride-doctor`: run a read-only environment check through the Specstride CLI and report each finding
+  with its status code.
 
-```text
-npm install -g specstride@0.1.0
-```
+## Prerequisites
 
-Then install the plugin, in Claude Code:
-
-```text
-/plugin marketplace add mairp/specstride-plugin
-/plugin install specstride@specstride-marketplace
-```
+- A repository with Spec Kit feature task lists under `specs/`
+- The `specstride` CLI available on the machine (Node 22 or later)

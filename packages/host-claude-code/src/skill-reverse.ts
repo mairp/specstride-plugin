@@ -50,7 +50,14 @@ export const REVERSE_STEPS: readonly SkillStep[] = steps([
     "capture-the-comment",
     "Capture the consumer's comment VERBATIM, before you read any text of the repository.",
   ],
-  ["cli-check", "Run the shim's CLI check. If it refuses, print its one line and stop."],
+  [
+    "cli-check",
+    "Find the CLI: `SPECSTRIDE_BIN` if the consumer set it, else `specstride` on the " +
+      "search path. Run `--protocol`. If the CLI is missing, print " +
+      '`[SPECSTRIDE-REFUSE] action=resolve reason=cli-not-found fix="specstride doctor"`, ' +
+      "tell the consumer to make the `specstride` CLI available first, and stop; if it " +
+      "refuses, print its line and stop.",
+  ],
   ["plan", "Plan the reverse run (`reverse plan`), with the comment passed unchanged."],
   [
     "inventory",

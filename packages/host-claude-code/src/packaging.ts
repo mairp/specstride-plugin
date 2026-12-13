@@ -217,11 +217,215 @@ export const VALIDATION_CHECKS: readonly string[] = Object.freeze([
   "no-bin-directory",
   "no-hooks-directory",
   "directory-policy-files",
+  "directory-policy-content",
   "no-install-script",
   "nothing-compiles-at-install",
   "no-mcp-server",
   "evals-do-not-ship",
 ]);
+
+/** Extensions permitted inside a directory-submitted plugin (directory policy 2026-11-10). */
+export const DIRECTORY_ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".md",
+  ".txt",
+  ".json",
+  ".yaml",
+  ".yml",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".ico",
+]);
+
+/** Extensionless legal files permitted at the root of a shipped plugin. */
+export const DIRECTORY_ALLOWED_EXTENSIONLESS_FILES: ReadonlySet<string> = new Set([
+  "LICENSE",
+  "NOTICE",
+]);
+
+/** Text file extensions checked for UTF-8, NUL bytes, `#!`, and directory-policy content. */
+const DIRECTORY_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".md",
+  ".txt",
+  ".json",
+  ".yaml",
+  ".yml",
+]);
+
+function extensionOf(fileName: string): string {
+  const dot = fileName.lastIndexOf(".");
+  return dot >= 0 ? fileName.slice(dot).toLowerCase() : "";
+}
+
+function isAllowedDirectoryFile(fileName: string): boolean {
+  if (DIRECTORY_ALLOWED_EXTENSIONLESS_FILES.has(fileName)) return true;
+  return DIRECTORY_ALLOWED_EXTENSIONS.has(extensionOf(fileName));
+}
+
+function isDirectoryTextFile(fileName: string): boolean {
+  if (DIRECTORY_ALLOWED_EXTENSIONLESS_FILES.has(fileName)) return true;
+  return DIRECTORY_TEXT_EXTENSIONS.has(extensionOf(fileName));
+}
+
+/** One directory-policy content rule derived from the Anthropic Directory Policy refusal of v0.1.2 (efb95e6). */
+export type DirectoryPolicyContentRule = {
+  readonly id: string;
+  readonly category: string;
+  readonly pattern: RegExp;
+};
+
+/**
+ * Content rules enforced on every shipped text file under `plugin/` (directory
+ * policy refusal of v0.1.2, efb95e6): no install steps, download/shell commands,
+ * package managers, variables, settings/credentials files or wording, hook names,
+ * agent files, Claude Code CLI options, agent-spawning steps, URLs/domains/emails,
+ * code-like dotted addresses (`window.top`), HTML character codes, or non-plain
+ * Markdown links.
+ */
+export const DIRECTORY_POLICY_CONTENT_RULES: readonly DirectoryPolicyContentRule[] = Object.freeze([
+  {
+    id: "package-manager-or-downloader",
+    category: "install",
+    pattern:
+      /\b(npm|npx|pnpm|yarn|bun|pip3?|uv|brew|apt-get|apt|yum|dnf|cargo|gem|choco|winget|scoop|curl|wget)\b/i,
+  },
+  {
+    id: "install-or-fetch-wording",
+    category: "install",
+    pattern: /\b((un)?install(s|ed|ing)?|fetch(es|ed|ing)?|downloads?)\b/i,
+  },
+  {
+    id: "plugin-slash-command",
+    category: "install",
+    pattern: /\/plugin\s+(install|marketplace)\b/i,
+  },
+  {
+    id: "shell-or-template-variable",
+    category: "variables",
+    pattern: /\$[A-Za-z_][A-Za-z0-9_]*|\$\{[^}]+\}/,
+  },
+  {
+    id: "settings-or-credentials-file",
+    category: "settings/credentials",
+    pattern:
+      /\.mcp\.json\b|(?<![A-Za-z0-9_])\.env\b|\bsettings(\.local)?\.json\b|\bconfig\.(ya?ml|json)\b|\bplugin\.json\b/i,
+  },
+  {
+    id: "credentials-or-settings-wording",
+    category: "settings/credentials",
+    pattern:
+      /\b(api[_ -]?keys?|credentials?|passwords?|secrets?|auth(\s+tier)?|user\s+configuration)\b/i,
+  },
+  {
+    id: "hook-name-or-reference",
+    category: "hooks",
+    pattern:
+      /\b(SessionStart|PreToolUse|PostToolUse|UserPromptSubmit|SubagentStop|PreCompact|PermissionRequest)\b|\bhooks?\b/i,
+  },
+  {
+    id: "agent-file-or-option-or-spawn",
+    category: "agents",
+    pattern:
+      /\b(CLAUDE|AGENTS|GEMINI|SOUL)\.md\b|\.claude\/|--(allowedTools|disallowedTools|dangerously-skip-permissions|permission-mode|max-turns|mcp-config|settings|system-prompt|append-system-prompt)\b|\bsubagents?\b|\bseparate\s+Claude\s+session\b|\bspawn\b[^.\n]*\bagent\b/i,
+  },
+  {
+    id: "web-address-or-email",
+    category: "web-address",
+    pattern: /https?:\/\/|mailto:|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/i,
+  },
+  {
+    id: "dotted-address-like-identifier",
+    category: "web-address",
+    pattern: /\b[A-Za-z][A-Za-z0-9_-]*\.[A-Za-z][A-Za-z0-9_-]*\b/,
+  },
+  {
+    id: "html-character-code",
+    category: "encoding",
+    pattern: /&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]{2,8});/,
+  },
+  {
+    id: "non-plain-markdown-link",
+    category: "links",
+    pattern: /\[[^\]]+\]\([^)]*[\s<>'"][^)]*\)|\[[^\]]+\]\[[^\]]+\]/,
+  },
+]);
+
+function walkDirectoryFiles(root: string): readonly string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const rel = dir === "." ? entry.name : `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(rel);
+      } else {
+        files.push(rel);
+      }
+    }
+  };
+  walk(".");
+  return files;
+}
+
+/**
+ * Checks every file under `pluginDirectory` for the structural directory-policy
+ * requirements: allowed file types only, valid UTF-8 with no NUL bytes on text
+ * files, and no `#!` shebang.
+ */
+export function directoryPolicyFileFindings(pluginDirectory: string): readonly string[] {
+  const root = resolve(pluginDirectory);
+  const offenders: string[] = [];
+  for (const rel of walkDirectoryFiles(root)) {
+    const base = rel.slice(rel.lastIndexOf("/") + 1);
+    if (!isAllowedDirectoryFile(base)) {
+      offenders.push(`${rel}: extension outside the allowed types`);
+      continue;
+    }
+    if (!isDirectoryTextFile(base)) continue;
+    const bytes = readFileSync(join(root, rel));
+    if (bytes.includes(0)) {
+      offenders.push(`${rel}: a NUL byte`);
+      continue;
+    }
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (text.startsWith("#!")) offenders.push(`${rel}: starts with \`#!\``);
+    } catch {
+      offenders.push(`${rel}: not valid UTF-8`);
+    }
+  }
+  return Object.freeze(offenders);
+}
+
+/**
+ * Scans every text file under `pluginDirectory` against `DIRECTORY_POLICY_CONTENT_RULES`.
+ * Standard Apache-2.0 URLs inside the top-level `LICENSE` file are permitted by
+ * directory policy.
+ */
+export function directoryPolicyContentFindings(
+  pluginDirectory: string,
+  options?: { readonly includeMarketplace?: boolean },
+): readonly string[] {
+  const root = resolve(pluginDirectory);
+  const includeMarketplace = options?.includeMarketplace ?? true;
+  const offenders: string[] = [];
+  for (const rel of walkDirectoryFiles(root)) {
+    if (!includeMarketplace && rel === MARKETPLACE_ENTRY_PATH) continue;
+    const base = rel.slice(rel.lastIndexOf("/") + 1);
+    if (!isDirectoryTextFile(base)) continue;
+    const raw = readFileSync(join(root, rel), "utf8");
+    const text =
+      rel === "LICENSE" ? raw.replace(/https?:\/\/www\.apache\.org\/licenses\/[^\s)"]*/g, "") : raw;
+    for (const rule of DIRECTORY_POLICY_CONTENT_RULES) {
+      const match = rule.pattern.exec(text);
+      if (match !== null) {
+        offenders.push(`${rel} [${rule.category}/${rule.id}]: ${JSON.stringify(match[0])}`);
+      }
+    }
+  }
+  return Object.freeze(offenders);
+}
 
 /** The scripts that would run at install time; the package must have none (F113-FR-030). */
 export const INSTALL_SCRIPT_NAMES: readonly string[] = Object.freeze([
@@ -345,50 +549,9 @@ export function validatePlugin(pluginDirectory: string): readonly ValidationFind
       : "the plugin ships a `hooks/` directory",
   });
 
-  // no-executable-and-allowed-types-only (directory policy: no `#!` file, no
-  // file outside Markdown, text, JSON, YAML, PNG, JPEG, GIF, WebP, ICO; every
-  // text file UTF-8 with no NUL byte)
-  const ALLOWED_EXTENSIONS = new Set([
-    ".md",
-    ".txt",
-    ".json",
-    ".yaml",
-    ".yml",
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".webp",
-    ".ico",
-  ]);
-  const policyOffenders: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
-      const rel = dir === "." ? entry.name : `${dir}/${entry.name}`;
-      if (entry.isDirectory()) {
-        walk(rel);
-        continue;
-      }
-      if (!ALLOWED_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")).toLowerCase())) {
-        policyOffenders.push(`${rel}: extension outside the allowed types`);
-        continue;
-      }
-      const bytes = readFileSync(join(root, rel));
-      if (bytes.includes(0)) {
-        policyOffenders.push(`${rel}: a NUL byte`);
-        continue;
-      }
-      if (/\.(md|txt|json|yaml|yml)$/.test(rel)) {
-        try {
-          const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (text.startsWith("#!")) policyOffenders.push(`${rel}: starts with \`#!\``);
-        } catch {
-          policyOffenders.push(`${rel}: not valid UTF-8`);
-        }
-      }
-    }
-  };
-  walk(".");
+  // directory-policy-files (directory policy: allowed file types only, UTF-8
+  // with no NUL bytes on text files, no `#!` file)
+  const policyOffenders = directoryPolicyFileFindings(root);
   findings.push({
     check: "directory-policy-files",
     ok: policyOffenders.length === 0,
@@ -396,6 +559,17 @@ export function validatePlugin(pluginDirectory: string): readonly ValidationFind
       policyOffenders.length === 0
         ? "every file is an allowed type, UTF-8 with no NUL byte, and no file starts with `#!`"
         : policyOffenders.slice(0, 5).join("; "),
+  });
+
+  // directory-policy-content (directory policy refusal of v0.1.2, efb95e6)
+  const contentOffenders = directoryPolicyContentFindings(root, { includeMarketplace: false });
+  findings.push({
+    check: "directory-policy-content",
+    ok: contentOffenders.length === 0,
+    detail:
+      contentOffenders.length === 0
+        ? "every shipped text file is clean of banned install, credential, hook, agent, and link tokens"
+        : contentOffenders.slice(0, 5).join("; "),
   });
 
   // no-install-script, nothing-compiles-at-install
@@ -478,6 +652,83 @@ export function strictPluginValidation(pluginDirectory: string): readonly Valida
   const findings = validatePlugin(pluginDirectory);
   if (findings.some((f) => !f.ok)) throw new PluginValidationError(findings);
   return findings;
+}
+
+/**
+ * Post-assembly directory-policy validation of the FINAL shipped `plugin/`
+ * directory (after `README.md`, `LICENSE`, `NOTICE`, `icon.png`, and the
+ * release `plugin.json` are written). Throws `PluginValidationError` if any
+ * structural or content rule fails.
+ */
+export function strictDirectoryPolicyValidation(
+  pluginDirectory: string,
+): readonly ValidationFinding[] {
+  const root = resolve(pluginDirectory);
+  const topEntries = new Set(readdirSync(root));
+  const has = (relativePath: string): boolean => {
+    try {
+      return statSync(join(root, relativePath)).isFile();
+    } catch {
+      return false;
+    }
+  };
+  const fileOffenders = directoryPolicyFileFindings(root);
+  const contentOffenders = directoryPolicyContentFindings(root, { includeMarketplace: true });
+  const findings: ValidationFinding[] = [
+    {
+      check: "no-bin-directory",
+      ok: !topEntries.has("bin"),
+      detail: !topEntries.has("bin")
+        ? "no `bin/` directory in the plugin"
+        : "the plugin ships a `bin/` directory",
+    },
+    {
+      check: "no-hooks-directory",
+      ok: !topEntries.has("hooks"),
+      detail: !topEntries.has("hooks")
+        ? "no `hooks/` directory in the plugin"
+        : "the plugin ships a `hooks/` directory",
+    },
+    {
+      check: "no-cli-directory",
+      ok: !topEntries.has("cli"),
+      detail: !topEntries.has("cli")
+        ? "no `cli/` directory in the plugin"
+        : "the plugin ships a `cli/` directory",
+    },
+    {
+      check: "evals-do-not-ship",
+      ok: !topEntries.has("evals"),
+      detail: !topEntries.has("evals")
+        ? "no `evals` directory in the plugin"
+        : "the `evals` directory ships to consumers",
+    },
+    {
+      check: "no-marketplace-inside-plugin",
+      ok: !has(MARKETPLACE_ENTRY_PATH),
+      detail: !has(MARKETPLACE_ENTRY_PATH)
+        ? "no marketplace.json inside the shipped plugin"
+        : `${MARKETPLACE_ENTRY_PATH} ships inside the plugin`,
+    },
+    {
+      check: "directory-policy-files",
+      ok: fileOffenders.length === 0,
+      detail:
+        fileOffenders.length === 0
+          ? "every file is an allowed type, UTF-8 with no NUL byte, and no file starts with `#!`"
+          : fileOffenders.slice(0, 5).join("; "),
+    },
+    {
+      check: "directory-policy-content",
+      ok: contentOffenders.length === 0,
+      detail:
+        contentOffenders.length === 0
+          ? "every shipped text file is clean of banned install, credential, hook, agent, and link tokens"
+          : contentOffenders.slice(0, 5).join("; "),
+    },
+  ];
+  if (findings.some((f) => !f.ok)) throw new PluginValidationError(findings);
+  return Object.freeze(findings);
 }
 
 /* -------------------------------------------------------------------------

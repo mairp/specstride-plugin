@@ -88,9 +88,9 @@ export const SUPPORTED_PROTOCOL_RANGE = supportedRange();
 
 /** The one-line description of the skill, which the host shows in its list. */
 export const DOCTOR_SKILL_DESCRIPTION: string =
-  "Check this machine for Specstride: run the doctor, list each finding with its fix, and print " +
-  "the command to run when the CLI is missing or its protocol does not match. It installs and " +
-  "updates nothing.";
+  "Check this machine for Specstride: run the doctor through the Specstride CLI, list each " +
+  "finding with its fix, and report when the CLI is missing or its protocol does not match. " +
+  "Read-only: modifies nothing.";
 
 /** The Markdown body of the doctor skill, built from the declarations above. */
 export function doctorSkillBody(): string {
@@ -111,7 +111,8 @@ export function doctorSkillBody(): string {
     "",
     "## A missing or mismatched CLI",
     "",
-    `- No CLI: print the command to run, \`${MISSING_CLI_COMMAND}\`, and stop. Never run it.`,
+    "- No CLI: report that the `specstride` CLI is not available on this machine, ask the " +
+      "consumer to make it available before retrying, and stop.",
     `- Protocol mismatch: print the CLI's one line, which starts \`${MISMATCH_LINE}\`, names ` +
       `this skill and carries both integers, and exit ${MISMATCH_EXIT_CODE}. The protocol this ` +
       `plugin supports is ${SUPPORTED_PROTOCOL_RANGE}.`,
@@ -120,8 +121,8 @@ export function doctorSkillBody(): string {
     "",
     "## Never",
     "",
-    "- Never install, update, fetch or remove anything, and never edit a file of the",
-    "  consumer's repository. You print commands; the consumer runs them.",
+    "- Read-only check: make no changes to software on the machine and edit no file of the",
+    "  consumer's repository. Report findings verbatim; the consumer handles any remediation.",
     "",
     ...dataFramingSection(),
     "",
