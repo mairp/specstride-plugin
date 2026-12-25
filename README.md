@@ -11,11 +11,11 @@ Provider-agnostic. Open source. Runs on your machine. Your models, your keys.
 Install the CLI (the plugin's skills run it from your PATH):
 
 ```
-npm install -g https://github.com/mairp/specstride-core/releases/download/v0.1.0/specstride-0.1.0.tgz
+npm install -g https://github.com/mairp/specstride-core/releases/download/v0.1.1/specstride-0.1.1.tgz
 specstride --protocol   # prints 1
 ```
 
-The CLI is not on the npm registry yet; this installs the [v0.1.0 release](https://github.com/mairp/specstride-core/releases/tag/v0.1.0) tarball, the one the dsh and Hermes hosts pin by sha256.
+The CLI is not on the npm registry yet; this installs the [v0.1.1 release](https://github.com/mairp/specstride-core/releases/tag/v0.1.1) tarball, cut from the core this plugin was accepted against. Check it with the release's `SHA256SUMS`.
 
 Then install the plugin, in Claude Code:
 
